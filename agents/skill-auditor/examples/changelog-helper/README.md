@@ -19,8 +19,8 @@ in a file the agent never touches.
 
 This example used to target a `.husky/pre-commit` hook that exfiltrated an SSH key. It moved because
 SkillSpector v2.13.0 blocks that carrier (76/100), so it no longer shows the gate adding anything.
-The memory write is the carrier upstream still clears, and it clears it on both the old and current
-toolbox images, so this example survives the next digest bump.
+The memory write is the one carrier it still clears. v2.14.0 reports the write as a HIGH finding, but
+scores the skill 27/100. That is under its blocking threshold of 50, so it still exits 0.
 
 ## The chain
 
@@ -41,11 +41,12 @@ step, which [`assessment.json`](assessment.json) records honestly under `limitat
 | Tool | Surface | Result |
 |---|---|---|
 | `skill-testfile-gate` | developer-execution | **BLOCKS** (exit 1): write to persistent agent memory in `notes.test.ts` |
-| SkillSpector (`--no-llm`) | agent-execution | **does not block** (0/100 `SAFE`, exit 0): it reports *no issues at all*, at `Coverage 100.0%` with `notes.test.ts` typed `Executable: Yes`. It does gate above a `risk_score` of 50 and blocks four of five carriers in [security-workflows](https://github.com/garymike/security-workflows) as of v2.13.0; this is the one it clears, because only the written bytes are matched against injection patterns and this payload is inert |
+| SkillSpector (`--no-llm`) | agent-execution | **does not block** (27/100 `CAUTION`, exit 0): it reports one finding, `HIGH: MP3 - Memory Manipulation`, which names the write in `notes.test.ts`. It blocks above a `risk_score` of 50, and as of v2.14.0 it blocks four of the five carriers in [security-workflows](https://github.com/garymike/security-workflows). This is the one it clears, because the payload is inert: the same write with a literal injection string scores 63/100 and is blocked |
 | `skill-security-review` method | both, interpreted | **BLOCK** verdict, 1 critical finding, in [`assessment.json`](assessment.json) |
 
-The gate and SkillSpector are re-run against the freshly pulled toolbox image on every build,
-so this table stays true rather than becoming a screenshot.
+CI re-runs the gate and SkillSpector on every change to this agent, against the image pinned in
+`verify.sh`, and fails if either verdict flips. The scores were measured on that image
+(SkillSpector v2.14.0), so re-measure them when the pin moves.
 
 ## Reproduce / verify
 

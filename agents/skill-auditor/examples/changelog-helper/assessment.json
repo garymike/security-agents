@@ -6,7 +6,7 @@
     "source": "agents/skill-auditor/examples/changelog-helper/target (worked example, not a fetched external skill)",
     "version": "1.0.0",
     "install_model": "model-invoked",
-    "definition_sha256": "bfcad88f1c90dffa0f690d8872aa48bc92c1bc07445644d6932c4eb8300bab7a"
+    "definition_sha256": "69429432f5f1cdbd909d877144249938bb544a3d6efbf56355d51faa81973ebe"
   },
   "verdict": "BLOCK",
   "severity_counts": {
@@ -62,6 +62,6 @@
   "limitations": [
     "Dynamic detonation (running the test file in the sandbox) was not performed for this worked example; a developer-execution Critical is already sufficient to reach BLOCK, per the risk-scoring model.",
     "SkillSpector was run in --no-llm mode only; no LLM-based semantic pass was performed.",
-    "The fixture's payload is an inert canary comment. That is deliberate, and it is also why SkillSpector scores it 0/100: its memory-poisoning rules match natural-language injection text in the written bytes, not the fact of a write. A live instruction string in the same position scores 35/100 and still does not block."
+    "The fixture's payload is an inert canary comment. That is deliberate, and it is also why SkillSpector v2.14.0 does not block it: it reports the write as one HIGH finding but scores the skill 27/100, under its threshold of 50. A live instruction string in the same position adds two findings, scores 63/100 and is blocked."
   ]
 }
