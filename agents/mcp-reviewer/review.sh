@@ -14,7 +14,7 @@ mkdir -p out
 echo "== Static analysis: ./targets/$NAME (toolbox, no network) =="
 tb() { docker compose run --rm toolbox "$@"; }
 
-echo "--- secrets (betterleaks) ---";        tb betterleaks dir "/target/$NAME" --no-banner --redact || true
+echo "--- secrets (betterleaks) ---";        tb betterleaks fs "/target/$NAME" --no-banner --redact --validate=false --analyze=false || true
 echo "--- dependency CVEs (osv-scanner) ---"; tb osv-scanner scan --recursive "/target/$NAME" || true
 echo "--- MCP tool-surface (snyk-agent-scan) ---"; tb snyk-agent-scan "/target/$NAME" || true
 echo "--- SBOM (syft) ---";                   tb syft "dir:/target/$NAME" -o spdx-json > "out/$NAME.sbom.spdx.json" || true

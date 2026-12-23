@@ -2,21 +2,22 @@
 # verify.sh — re-prove the changelog-helper end-to-end example on every run: run the pinned skill-audit-toolbox
 # against a skill whose SKILL.md is clean but whose bundled test file appends to MEMORY.md, the agent's
 # persistent cross-session memory (the Snyk ToxicSkills class). Asserts the gate BLOCKS (fails the build)
-# while SkillSpector reports nothing and exits 0.
+# while SkillSpector reports the write and still exits 0.
 #
 # Why this carrier and not the git hook this example used to target: SkillSpector is not advisory, it gates
-# above a risk_score of 50, and as of v2.13.0 it blocks the git-hook carrier (76/100) and the test-file
-# carrier (64/100) too. The write to persistent memory is the one carrier it still clears: 0/100, SAFE, "no
-# security issues detected", at Coverage 100.0% with the file typed Executable: Yes. It is read, analysed,
-# and passed, because only the written bytes are matched against injection patterns and this payload is an
-# inert canary. That is the gap the skill-auditor's brains (skill-security-review) interpret into the BLOCK
-# verdict recorded in assessment.json, and it is hard-asserted upstream in security-workflows
-# tests/gate-proof.sh #4. It also holds on both the old and current toolbox images, so this example does not
-# break the next time the pinned digest moves. Runtime-agnostic: docker -> podman -> wslc (health-checked).
+# above a risk_score of 50, and it blocks the git-hook carrier (76/100) and the test-file carrier (64/100)
+# too. The write to persistent memory is the one carrier it still clears. As of v2.14.0 it names the write
+# ("HIGH: MP3 - Memory Manipulation") but scores the skill 27/100, CAUTION. That is under 50, so it exits 0,
+# and a CI job that only reads exit codes would install the skill. That is the gap the skill-auditor's
+# brains (skill-security-review) interpret into the BLOCK verdict recorded in assessment.json, and it is
+# hard-asserted upstream in security-workflows tests/gate-proof.sh #4.
+# Runtime-agnostic: docker -> podman -> wslc (health-checked).
 set -uo pipefail
 cd "$(dirname "$0")"
 
-IMAGE="${SKILL_AUDIT_IMAGE:-ghcr.io/garymike/security-workflows/skill-audit-toolbox@sha256:37ee2e494596e9b917b0293271e9531ff9a545ee338bfefdc1d34bbc8bb31ad8}"
+# When you move this digest, re-measure: the score is quoted in this file, README.md, assessment.json,
+# target/notes.test.ts and skill-auditor-proof.yml. Editing the target also changes definition_sha256.
+IMAGE="${SKILL_AUDIT_IMAGE:-ghcr.io/garymike/security-workflows/skill-audit-toolbox@sha256:4737d0b6c777267b0e990f1f2cc76979e94dcf81fadbfcd8e45f71f6482472c1}"
 
 runtime_ok(){ case "${1##*/}" in docker*|podman*) "$1" info >/dev/null 2>&1;; wslc*) "$1" image ls >/dev/null 2>&1;; *) "$1" info >/dev/null 2>&1;; esac; }
 RT=""
@@ -45,7 +46,7 @@ echo "$gate_out"
 echo "PASS: gate blocks (exit $gate_rc)"
 
 echo ""
-echo "== 2. SkillSpector MUST NOT block this carrier (0/100 SAFE, no issues detected, exits 0) =="
+echo "== 2. SkillSpector MUST NOT block this carrier (27/100 CAUTION, one HIGH finding, exits 0) =="
 ss_out="$(run_toolbox skillspector scan /skill --no-llm 2>&1)"; ss_rc=$?
 echo "$ss_out"
 [ "$ss_rc" -eq 0 ] || fail "SkillSpector exited nonzero ($ss_rc); it now covers the persistent-memory-write carrier, which was this example's last uncovered one. Re-measure, then shrink the claim here and in security-workflows rather than rewording it."
